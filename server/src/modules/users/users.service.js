@@ -1,0 +1,86 @@
+import { prisma } from '../../lib/prisma.js';
+import { AppError } from '../../utils/AppError.js';
+import * as media from '../media/media.service.js';
+
+// Fields that are safe to send to any client. Never include passwordHash.
+export const publicUserSelect = {
+  id: true,
+  username: true,
+  fullName: true,
+  bio: true,
+  avatarUrl: true,
+  createdAt: true,
+};
+
+export function findById(id) {
+  return prisma.user.findUnique({ where: { id }, select: publicUserSelect });
+}
+
+export async function getByUsername(username) {
+  const user = await prisma.user.findUnique({
+    where: { username: username.toLowerCase() },
+    select: publicUserSelect,
+  });
+  if (!user) throw new AppError(404, 'User not found');
+  return user;
+}
+
+export async function getFollowCounts(userId) {
+  const [followers, following] = await Promise.all([
+    prisma.follow.count({ where: { followingId: userId } }),
+    prisma.follow.count({ where: { followerId: userId } }),
+  ]);
+  return { followers, following };
+}
+
+export async function updateUser(id, data) {
+  try {
+    return await prisma.user.update({ where: { id }, data, select: publicUserSelect });
+  } catch (err) {
+    if (err.code === 'P2025') throw new AppError(401, 'Not logged in'); // account no longer exists
+    throw err;
+  }
+}
+
+// Replaces the profile photo, or removes it when buffer is null.
+export async function setAvatar(id, buffer) {
+  const previous = await findById(id);
+  if (!previous) throw new AppError(401, 'Not logged in');
+
+  const avatarUrl = buffer ? await media.saveAvatar(buffer) : null;
+  let user;
+  try {
+    user = await updateUser(id, { avatarUrl });
+  } catch (err) {
+    if (avatarUrl) await media.removeImages([avatarUrl]); // don't leave an orphaned file
+    throw err;
+  }
+  if (previous.avatarUrl) await media.removeImages([previous.avatarUrl]);
+  return user;
+}
+
+// Used by auth to log in with either an email or a username. Includes the hash.
+export function findByLogin(identifier) {
+  const value = identifier.toLowerCase();
+  return prisma.user.findFirst({
+    where: { OR: [{ email: value }, { username: value }] },
+  });
+}
+
+export async function findConflicts({ email, username }) {
+  const existing = await prisma.user.findMany({
+    where: { OR: [{ email }, { username }] },
+    select: { email: true, username: true },
+  });
+  const conflicts = {};
+  if (existing.some((u) => u.email === email)) conflicts.email = ['Email is already registered'];
+  if (existing.some((u) => u.username === username)) conflicts.username = ['Username is taken'];
+  return conflicts;
+}
+
+export function createUser({ email, username, fullName, passwordHash }) {
+  return prisma.user.create({
+    data: { email, username, fullName, passwordHash },
+    select: publicUserSelect,
+  });
+}
