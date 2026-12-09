@@ -1,22 +1,50 @@
 import { prisma } from '../../lib/prisma.js';
 import { AppError } from '../../utils/AppError.js';
 import { afterCursor, toPage } from '../../utils/pagination.js';
+import * as likes from './likes.service.js';
 import * as media from '../media/media.service.js';
 import * as users from '../users/users.service.js';
 
 const postSelect = {
   id: true,
+  authorId: true,
   caption: true,
   createdAt: true,
   media: {
     select: { id: true, url: true, width: true, height: true },
     orderBy: { position: 'asc' },
   },
+  _count: { select: { likes: true, comments: true } },
 };
 
 const GRID_PAGE_SIZE = 12;
 const FEED_PAGE_SIZE = 10;
 const newestFirst = [{ createdAt: 'desc' }, { id: 'desc' }];
+
+// Turns rows read with postSelect into what the client shows: adds the author,
+// the counts, and whether the viewer has liked each post.
+async function present(rows, viewerId) {
+  const [authors, likedIds] = await Promise.all([
+    users.getMapByIds(rows.map((row) => row.authorId)),
+    likes.getLikedIds(viewerId, rows.map((row) => row.id)),
+  ]);
+  return rows
+    .filter((row) => authors.has(row.authorId)) // the author may have just been deleted
+    .map(({ authorId, _count, ...post }) => ({
+      ...post,
+      author: authors.get(authorId),
+      likeCount: _count.likes,
+      commentCount: _count.comments,
+      isLiked: likedIds.has(post.id),
+    }));
+}
+
+export async function getPost(id, viewerId) {
+  const row = await prisma.post.findUnique({ where: { id }, select: postSelect });
+  const [post] = row ? await present([row], viewerId) : [];
+  if (!post) throw new AppError(404, 'Post not found');
+  return post;
+}
 
 export function countByAuthor(authorId) {
   return prisma.post.count({ where: { authorId } });
@@ -49,32 +77,25 @@ export async function listByAuthor(authorId, cursor) {
 }
 
 // One page of full posts by any of these authors, for the feed.
-export async function listByAuthors(authorIds, cursor) {
+export async function listByAuthors(authorIds, { cursor, viewerId }) {
   const found = await prisma.post.findMany({
     where: { authorId: { in: authorIds }, ...afterCursor(cursor) },
     orderBy: newestFirst,
     take: FEED_PAGE_SIZE + 1,
-    select: { ...postSelect, authorId: true },
+    select: postSelect,
   });
   const { rows, nextCursor } = toPage(found, FEED_PAGE_SIZE);
-  const authors = await users.findManyByIds([...new Set(rows.map((row) => row.authorId))]);
-  const authorsById = new Map(authors.map((author) => [author.id, author]));
-  return {
-    items: rows
-      .filter((row) => authorsById.has(row.authorId)) // the author may have just been deleted
-      .map(({ authorId, ...post }) => ({ ...post, author: authorsById.get(authorId) })),
-    nextCursor,
-  };
+  return { items: await present(rows, viewerId), nextCursor };
 }
 
 export async function createPost({ authorId, caption, images }) {
   if (!images.length) throw new AppError(400, 'Add at least one photo');
-  const author = await users.findById(authorId);
-  if (!author) throw new AppError(401, 'Not logged in'); // account deleted since token was issued
+  if (!(await users.findById(authorId))) throw new AppError(401, 'Not logged in'); // account deleted since token was issued
 
   const saved = await media.saveImages(images);
+  let row;
   try {
-    const post = await prisma.post.create({
+    row = await prisma.post.create({
       data: {
         authorId,
         caption,
@@ -82,9 +103,10 @@ export async function createPost({ authorId, caption, images }) {
       },
       select: postSelect,
     });
-    return { ...post, author };
   } catch (err) {
     await media.removeImages(saved.map((image) => image.url)); // don't leave orphaned files
     throw err;
   }
+  const [post] = await present([row], authorId);
+  return post;
 }

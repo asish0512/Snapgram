@@ -13,7 +13,7 @@ export function usePagedList(fetchPage) {
       .then((page) => {
         if (cancelled) return;
         setState((s) => ({
-          items: [...s.items, ...page.items],
+          items: [...s.items, ...page.items.filter((item) => !s.items.some((existing) => existing.id === item.id))],
           cursor: page.nextCursor,
           status: page.nextCursor ? 'idle' : 'done',
           error: null,
@@ -26,5 +26,8 @@ export function usePagedList(fetchPage) {
   const loadMore = () =>
     setState((s) => (s.status === 'idle' || s.status === 'error' ? { ...s, status: 'loading' } : s));
 
-  return { items, status, error, loadMore };
+  // For showing an added or deleted item without reloading: updateItems((items) => newItems)
+  const updateItems = (update) => setState((s) => ({ ...s, items: update(s.items) }));
+
+  return { items, status, error, loadMore, updateItems };
 }

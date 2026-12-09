@@ -15,8 +15,10 @@ export const publicUserSelect = {
 // The shorter version, for showing people in lists and next to their posts.
 export const listedUserSelect = { id: true, username: true, fullName: true, avatarUrl: true };
 
-export function findManyByIds(ids) {
-  return prisma.user.findMany({ where: { id: { in: ids } }, select: listedUserSelect });
+// Returns a Map of id -> user. Ids that no longer exist are left out.
+export async function getMapByIds(ids) {
+  const users = await prisma.user.findMany({ where: { id: { in: [...new Set(ids)] } }, select: listedUserSelect });
+  return new Map(users.map((user) => [user.id, user]));
 }
 
 export function findById(id) {

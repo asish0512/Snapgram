@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
+import { MessageCircle } from 'lucide-react';
 import { timeAgo } from '../utils/timeAgo.js';
 import Avatar from './Avatar.jsx';
 import ImageCarousel from './ImageCarousel.jsx';
+import LikeButton from './LikeButton.jsx';
 
-// One post in the feed. Like and comment buttons will go under the photo.
-export default function PostCard({ post }) {
-  const { author, caption, createdAt, media } = post;
+// One post, in the feed or (with detail) at the top of its own page.
+export default function PostCard({ post, detail = false }) {
+  const { id, author, caption, createdAt, media, commentCount } = post;
   const [index, setIndex] = useState(0);
 
   return (
@@ -16,20 +18,27 @@ export default function PostCard({ post }) {
           <Avatar user={author} size="sm" />
           <span className="truncate">{author.username}</span>
         </Link>
-        <time dateTime={createdAt} title={new Date(createdAt).toLocaleString()} className="shrink-0 text-neutral-500">
-          {timeAgo(createdAt)}
-        </time>
+        <Link to={`/p/${id}`} className="shrink-0 text-neutral-500">
+          <time dateTime={createdAt} title={new Date(createdAt).toLocaleString()}>{timeAgo(createdAt)}</time>
+        </Link>
       </header>
       <ImageCarousel images={media} index={index} onIndexChange={setIndex} alt={`Photo by ${author.username}`} />
-      {caption && <Caption username={author.username} text={caption} />}
+      <div className="mt-3 flex items-center gap-5 text-sm">
+        <LikeButton post={post} />
+        <Link to={`/p/${id}`} className="flex items-center gap-2 font-semibold hover:opacity-60"
+          aria-label={`${commentCount} ${commentCount === 1 ? 'comment' : 'comments'}`}>
+          <MessageCircle className="size-6" strokeWidth={1.75} /> {commentCount.toLocaleString()}
+        </Link>
+      </div>
+      {caption && <Caption username={author.username} text={caption} startExpanded={detail} />}
     </article>
   );
 }
 
 // Long captions are cut to two lines until "more" is clicked.
-function Caption({ username, text }) {
+function Caption({ username, text, startExpanded }) {
   const isLong = text.length > 120 || text.split('\n').length > 2;
-  const [expanded, setExpanded] = useState(!isLong);
+  const [expanded, setExpanded] = useState(startExpanded || !isLong);
   return (
     <div className="mt-3 text-sm">
       <p className={`whitespace-pre-wrap break-words ${expanded ? '' : 'line-clamp-2'}`}>
