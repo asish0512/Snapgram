@@ -32,3 +32,5 @@ server/                Express API
 ```
 Modules talk to each other only through their service functions, never by reaching
 into another module's database tables, so any module can later become its own service.
+When a module only needs to react to another (e.g. notifications), it subscribes to
+events through `server/src/lib/events.js`.

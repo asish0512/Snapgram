@@ -3,6 +3,7 @@ import { Link, NavLink } from 'react-router';
 import { Camera, LogOut, Menu } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
 import Avatar from '../Avatar.jsx';
+import NavIcon from './NavIcon.jsx';
 import { NAV_ITEMS } from './navItems.js';
 
 const itemClass = ({ isActive }) =>
@@ -30,12 +31,12 @@ export default function Sidebar() {
       </Link>
 
       <nav className="flex flex-1 flex-col gap-1">
-        {NAV_ITEMS.map(({ to, label, icon: Icon, end }) => (
-          <NavLink key={to} to={to} end={end} className={itemClass} title={label}>
+        {NAV_ITEMS.map((item) => (
+          <NavLink key={item.to} to={item.to} end={item.end} className={itemClass} title={item.label}>
             {({ isActive }) => (
               <>
-                <Icon className="size-6 shrink-0" strokeWidth={isActive ? 2.5 : 1.75} />
-                <span className="hidden xl:inline">{label}</span>
+                <NavIcon item={item} isActive={isActive} />
+                <span className="sr-only xl:not-sr-only">{item.label}</span>
               </>
             )}
           </NavLink>

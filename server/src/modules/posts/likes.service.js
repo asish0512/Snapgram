@@ -1,12 +1,16 @@
+import { publish } from '../../lib/events.js';
 import { prisma } from '../../lib/prisma.js';
 import { AppError } from '../../utils/AppError.js';
 
 // Liking a post twice changes nothing, so a double click is harmless.
 export async function like(userId, postId) {
+  const post = await prisma.post.findUnique({ where: { id: postId }, select: { authorId: true } });
+  if (!post) throw new AppError(404, 'Post not found');
   try {
-    await prisma.like.createMany({ data: [{ userId, postId }], skipDuplicates: true });
+    const { count } = await prisma.like.createMany({ data: [{ userId, postId }], skipDuplicates: true });
+    if (count) await publish('post.liked', { userId, postId, postAuthorId: post.authorId });
   } catch (err) {
-    if (err.code === 'P2003') throw new AppError(404, 'Post not found');
+    if (err.code === 'P2003') throw new AppError(404, 'Post not found'); // deleted a moment ago
     throw err;
   }
   return getState(postId, true);
@@ -14,6 +18,7 @@ export async function like(userId, postId) {
 
 export async function unlike(userId, postId) {
   await prisma.like.deleteMany({ where: { userId, postId } });
+  await publish('post.unliked', { userId, postId });
   return getState(postId, false);
 }
 

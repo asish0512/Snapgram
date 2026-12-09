@@ -7,7 +7,8 @@ import ImageCarousel from './ImageCarousel.jsx';
 import LikeButton from './LikeButton.jsx';
 
 // One post, in the feed or (with detail) at the top of its own page.
-export default function PostCard({ post, detail = false }) {
+// actions goes at the right of the header.
+export default function PostCard({ post, detail = false, actions }) {
   const { id, author, caption, createdAt, media, commentCount } = post;
   const [index, setIndex] = useState(0);
 
@@ -21,6 +22,7 @@ export default function PostCard({ post, detail = false }) {
         <Link to={`/p/${id}`} className="shrink-0 text-neutral-500">
           <time dateTime={createdAt} title={new Date(createdAt).toLocaleString()}>{timeAgo(createdAt)}</time>
         </Link>
+        {actions}
       </header>
       <ImageCarousel images={media} index={index} onIndexChange={setIndex} alt={`Photo by ${author.username}`} />
       <div className="mt-3 flex items-center gap-5 text-sm">

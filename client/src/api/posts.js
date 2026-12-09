@@ -2,6 +2,7 @@ import { api } from './client.js';
 
 export const postsApi = {
   get: (id) => api.get(`/posts/${id}`).then((r) => r.data.post),
+  remove: (id) => api.delete(`/posts/${id}`),
   // Both resolve to { isLiked, likeCount }
   like: (id) => api.put(`/posts/${id}/like`).then((r) => r.data),
   unlike: (id) => api.delete(`/posts/${id}/like`).then((r) => r.data),

@@ -1,3 +1,4 @@
+import { publish } from '../../lib/events.js';
 import { prisma } from '../../lib/prisma.js';
 import { AppError } from '../../utils/AppError.js';
 import { afterCursor, toPage } from '../../utils/pagination.js';
@@ -9,7 +10,8 @@ const PAGE_SIZE = 20;
 export async function follow(followerId, followingId) {
   if (followerId === followingId) throw new AppError(400, 'You can\'t follow yourself');
   try {
-    await prisma.follow.createMany({ data: [{ followerId, followingId }], skipDuplicates: true });
+    const { count } = await prisma.follow.createMany({ data: [{ followerId, followingId }], skipDuplicates: true });
+    if (count) await publish('user.followed', { followerId, followingId });
   } catch (err) {
     if (err.code === 'P2003') throw new AppError(404, 'User not found'); // an account was just deleted
     throw err;
@@ -18,6 +20,7 @@ export async function follow(followerId, followingId) {
 
 export async function unfollow(followerId, followingId) {
   await prisma.follow.deleteMany({ where: { followerId, followingId } });
+  await publish('user.unfollowed', { followerId, followingId });
 }
 
 export async function getCounts(userId) {

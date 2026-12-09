@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
-import { useParams } from 'react-router';
+import { useNavigate, useParams } from 'react-router';
 import { CircleAlert } from 'lucide-react';
 import { getApiError } from '../api/client.js';
 import { postsApi } from '../api/posts.js';
+import { useAuth } from '../context/AuthContext.jsx';
 import { useDocumentTitle } from '../hooks/useDocumentTitle.js';
 import Comments from '../components/Comments.jsx';
+import DeletePostButton from '../components/DeletePostButton.jsx';
 import EmptyState from '../components/EmptyState.jsx';
 import FullPageSpinner from '../components/FullPageSpinner.jsx';
 import PostCard from '../components/PostCard.jsx';
@@ -39,9 +41,14 @@ function PostLoader({ postId }) {
 
 function PostDetail({ post, onCommentCountChange }) {
   useDocumentTitle(`Post by @${post.author.username}`);
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const isMine = user.id === post.author.id;
   return (
     <div className="mx-auto max-w-lg px-4 md:py-4">
-      <PostCard post={post} detail />
+      <PostCard post={post} detail actions={isMine && (
+        <DeletePostButton postId={post.id} onDeleted={() => navigate(`/${user.username}`, { replace: true })} />
+      )} />
       <Comments postId={post.id} onCountChange={onCommentCountChange} />
     </div>
   );

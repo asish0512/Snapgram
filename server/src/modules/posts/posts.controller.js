@@ -15,6 +15,11 @@ export async function get(req, res) {
   res.json({ post: await postsService.getPost(req.params.postId, req.userId) });
 }
 
+export async function remove(req, res) {
+  await postsService.deletePost(req.params.postId, req.userId);
+  res.status(204).end();
+}
+
 export async function like(req, res) {
   res.json(await likes.like(req.userId, req.params.postId));
 }

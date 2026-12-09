@@ -9,6 +9,8 @@ import authRoutes from './modules/auth/auth.routes.js';
 import usersRoutes from './modules/users/users.routes.js';
 import feedRoutes from './modules/feed/feed.routes.js';
 import postsRoutes from './modules/posts/posts.routes.js';
+import notificationsRoutes from './modules/notifications/notifications.routes.js';
+import { registerNotificationSubscribers } from './modules/notifications/notifications.subscribers.js';
 import { UPLOADS_DIR } from './modules/media/media.service.js';
 import { notFound } from './middleware/notFound.js';
 import { errorHandler } from './middleware/errorHandler.js';
@@ -27,6 +29,9 @@ app.use('/api/auth', authRoutes);
 app.use('/api/users', usersRoutes);
 app.use('/api/posts', postsRoutes);
 app.use('/api/feed', feedRoutes);
+app.use('/api/notifications', notificationsRoutes);
+
+registerNotificationSubscribers();
 
 // Filenames are unique and never reused, so browsers can cache them for good.
 app.use('/uploads', express.static(UPLOADS_DIR, { immutable: true, maxAge: '1y', index: false }));

@@ -1,3 +1,4 @@
+import { publish } from '../../lib/events.js';
 import { prisma } from '../../lib/prisma.js';
 import { AppError } from '../../utils/AppError.js';
 import { afterCursor, toPage } from '../../utils/pagination.js';
@@ -40,6 +41,12 @@ export async function listComments(postId, { cursor, viewerId }) {
   return { items: await present(rows, postAuthorId, viewerId), nextCursor };
 }
 
+// Returns a Map of comment id -> text.
+export async function getTexts(ids) {
+  const rows = await prisma.comment.findMany({ where: { id: { in: ids } }, select: { id: true, text: true } });
+  return new Map(rows.map((row) => [row.id, row.text]));
+}
+
 export async function addComment({ postId, authorId, text }) {
   const postAuthorId = await getPostAuthorId(postId);
   let comment;
@@ -49,6 +56,7 @@ export async function addComment({ postId, authorId, text }) {
     if (err.code === 'P2003') throw new AppError(404, 'Post not found'); // deleted a moment ago
     throw err;
   }
+  await publish('post.commented', { commentId: comment.id, postId, postAuthorId, authorId });
   const [presented] = await present([comment], postAuthorId, authorId);
   return presented;
 }

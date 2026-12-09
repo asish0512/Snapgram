@@ -88,6 +88,27 @@ export async function listByAuthors(authorIds, { cursor, viewerId }) {
   return { items: await present(rows, viewerId), nextCursor };
 }
 
+// Returns a Map of post id -> its first photo's URL.
+export async function getCoverUrls(ids) {
+  const rows = await prisma.post.findMany({
+    where: { id: { in: ids } },
+    select: { id: true, media: { select: { url: true }, orderBy: { position: 'asc' }, take: 1 } },
+  });
+  return new Map(rows.map(({ id, media: [cover] }) => [id, cover.url]));
+}
+
+// The database removes its likes, comments and notifications along with it.
+export async function deletePost(id, userId) {
+  const post = await prisma.post.findUnique({
+    where: { id },
+    select: { authorId: true, media: { select: { url: true } } },
+  });
+  if (!post) throw new AppError(404, 'Post not found');
+  if (post.authorId !== userId) throw new AppError(403, 'You can only delete your own posts');
+  await prisma.post.deleteMany({ where: { id } });
+  await media.removeImages(post.media.map((image) => image.url));
+}
+
 export async function createPost({ authorId, caption, images }) {
   if (!images.length) throw new AppError(400, 'Add at least one photo');
   if (!(await users.findById(authorId))) throw new AppError(401, 'Not logged in'); // account deleted since token was issued

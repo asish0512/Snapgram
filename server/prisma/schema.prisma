@@ -24,7 +24,10 @@ model User {
   likes     Like[]
   comments  Comment[]
   followers Follow[]  @relation("following") // people who follow this user
-  following Follow[]  @relation("follower")  // people this user follows
+  following Follow[]  @relation("follower") // people this user follows
+
+  notifications     Notification[] @relation("recipient")
+  sentNotifications Notification[] @relation("actor")
 }
 
 model Follow {
@@ -36,7 +39,7 @@ model Follow {
   following User @relation("following", fields: [followingId], references: [id], onDelete: Cascade)
 
   @@id([followerId, followingId]) // a user can follow another user only once
-  @@index([followingId])          // fast "who follows X" lookups
+  @@index([followingId]) // fast "who follows X" lookups
 }
 
 // ---------- posts module ----------
@@ -52,6 +55,8 @@ model Post {
   media    PostMedia[]
   likes    Like[]
   comments Comment[]
+
+  notifications Notification[]
 
   @@index([authorId, createdAt(sort: Desc)]) // profile grid and feed queries
 }
@@ -92,5 +97,36 @@ model Comment {
   post   Post @relation(fields: [postId], references: [id], onDelete: Cascade)
   author User @relation(fields: [authorId], references: [id], onDelete: Cascade)
 
+  notifications Notification[]
+
   @@index([postId, createdAt])
+}
+
+// ---------- notifications module ----------
+
+enum NotificationType {
+  FOLLOW
+  LIKE
+  COMMENT
+}
+
+// Deleting the post, comment or either user deletes the notification too.
+model Notification {
+  id          String           @id @default(cuid())
+  key         String           @unique // e.g. "like:<actor>:<post>", so one action notifies only once
+  type        NotificationType
+  recipientId String
+  actorId     String // who followed, liked or commented
+  postId      String?
+  commentId   String?
+  createdAt   DateTime         @default(now())
+  readAt      DateTime?
+
+  recipient User     @relation("recipient", fields: [recipientId], references: [id], onDelete: Cascade)
+  actor     User     @relation("actor", fields: [actorId], references: [id], onDelete: Cascade)
+  post      Post?    @relation(fields: [postId], references: [id], onDelete: Cascade)
+  comment   Comment? @relation(fields: [commentId], references: [id], onDelete: Cascade)
+
+  @@index([recipientId, createdAt(sort: Desc)])
+  @@index([recipientId, readAt]) // unread badge
 }

@@ -13,6 +13,7 @@ const commentLimiter = rateLimit({ name: 'comment', limit: 120, windowSeconds: 6
 
 router.post('/', requireAuth, createLimiter, uploadImages, ctrl.create);
 router.get('/:postId', optionalAuth, ctrl.get);
+router.delete('/:postId', requireAuth, ctrl.remove);
 
 router.put('/:postId/like', requireAuth, likeLimiter, ctrl.like);
 router.delete('/:postId/like', requireAuth, likeLimiter, ctrl.unlike);
