@@ -46,6 +46,16 @@ export async function getFollowedIds(viewerId, userIds) {
   return new Set(rows.map((row) => row.followingId));
 }
 
+// Adds what a list row needs to show the right follow button for this viewer.
+export async function addViewerState(users, viewerId) {
+  const followedIds = await getFollowedIds(viewerId, users.map((user) => user.id));
+  return users.map((user) => ({
+    ...user,
+    isMe: user.id === viewerId,
+    isFollowing: followedIds.has(user.id),
+  }));
+}
+
 export const listFollowers = (userId, options) =>
   listPage({ ownKey: 'followingId', otherKey: 'followerId', relation: 'follower' }, userId, options);
 
@@ -62,13 +72,5 @@ async function listPage({ ownKey, otherKey, relation }, userId, { cursor, viewer
   });
   const { rows, nextCursor } = toPage(found, PAGE_SIZE, otherKey);
   const users = rows.map((row) => row[relation]);
-  const followedIds = await getFollowedIds(viewerId, users.map((user) => user.id));
-  return {
-    items: users.map((user) => ({
-      ...user,
-      isMe: user.id === viewerId,
-      isFollowing: followedIds.has(user.id),
-    })),
-    nextCursor,
-  };
+  return { items: await addViewerState(users, viewerId), nextCursor };
 }

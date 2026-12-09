@@ -21,6 +21,32 @@ export async function getMapByIds(ids) {
   return new Map(users.map((user) => [user.id, user]));
 }
 
+// Matches part of a username or name. Usernames starting with the query come first.
+export async function search(query, limit) {
+  const pattern = query.replace(/[\\%_]/g, '\\$&'); // these are wildcards in SQL, but "_" is common in usernames
+  const startsWith = await prisma.user.findMany({
+    where: { username: { startsWith: pattern, mode: 'insensitive' } },
+    orderBy: { username: 'asc' },
+    take: limit,
+    select: listedUserSelect,
+  });
+  if (startsWith.length === limit) return startsWith;
+
+  const contains = await prisma.user.findMany({
+    where: {
+      id: { notIn: startsWith.map((user) => user.id) },
+      OR: [
+        { username: { contains: pattern, mode: 'insensitive' } },
+        { fullName: { contains: pattern, mode: 'insensitive' } },
+      ],
+    },
+    orderBy: { username: 'asc' },
+    take: limit - startsWith.length,
+    select: listedUserSelect,
+  });
+  return [...startsWith, ...contains];
+}
+
 export function findById(id) {
   return prisma.user.findUnique({ where: { id }, select: publicUserSelect });
 }
