@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 
-// Loads a list page by page. fetchPage(cursor) must resolve to { items, nextCursor }
-// and be wrapped in useCallback. status is 'loading', 'idle' (more to load), 'done' or 'error'.
+// Loads a list page by page. fetchPage(cursor) must resolve to { items, nextCursor } and
+// be a stable function: defined outside the component, or wrapped in useCallback.
+// status is 'loading', 'idle' (more to load), 'done' or 'error'; error is why it failed.
 export function usePagedList(fetchPage) {
-  const [{ items, cursor, status }, setState] = useState({ items: [], cursor: undefined, status: 'loading' });
+  const [{ items, cursor, status, error }, setState] = useState({ items: [], cursor: undefined, status: 'loading', error: null });
 
   useEffect(() => {
     if (status !== 'loading') return;
@@ -15,14 +16,15 @@ export function usePagedList(fetchPage) {
           items: [...s.items, ...page.items],
           cursor: page.nextCursor,
           status: page.nextCursor ? 'idle' : 'done',
+          error: null,
         }));
       })
-      .catch(() => !cancelled && setState((s) => ({ ...s, status: 'error' })));
+      .catch((err) => !cancelled && setState((s) => ({ ...s, status: 'error', error: err })));
     return () => { cancelled = true; };
   }, [fetchPage, cursor, status]);
 
   const loadMore = () =>
     setState((s) => (s.status === 'idle' || s.status === 'error' ? { ...s, status: 'loading' } : s));
 
-  return { items, status, loadMore };
+  return { items, status, error, loadMore };
 }

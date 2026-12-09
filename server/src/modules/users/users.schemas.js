@@ -8,7 +8,3 @@ export const updateProfileSchema = z.object({
   fullName: clearableText(60),
   bio: clearableText(150),
 });
-
-export const listPostsSchema = z.object({
-  cursor: z.string().max(50).optional(),
-});

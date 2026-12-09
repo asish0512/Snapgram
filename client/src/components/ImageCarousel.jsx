@@ -8,7 +8,7 @@ export default function ImageCarousel({ images, index, onIndexChange, alt }) {
   return (
     <div className="relative aspect-square overflow-hidden rounded-xl bg-neutral-100">
       <img src={images[index].url} alt={many ? `${alt} ${index + 1} of ${images.length}` : alt}
-        className="size-full object-contain" />
+        loading="lazy" className="size-full object-contain" />
       {index > 0 && (
         <button type="button" onClick={() => onIndexChange(index - 1)} aria-label="Previous photo" className={`${arrowClass} left-3`}>
           <ChevronLeft className="size-5" />

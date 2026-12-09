@@ -7,6 +7,7 @@ import { useDocumentTitle } from '../hooks/useDocumentTitle.js';
 import { usePagedList } from '../hooks/usePagedList.js';
 import Avatar from '../components/Avatar.jsx';
 import EmptyState from '../components/EmptyState.jsx';
+import FollowButton from '../components/FollowButton.jsx';
 import FullPageSpinner from '../components/FullPageSpinner.jsx';
 import LoadMore from '../components/LoadMore.jsx';
 import PostGrid from '../components/PostGrid.jsx';
@@ -35,11 +36,14 @@ function ProfileLoader({ username }) {
     return <EmptyState icon={CircleAlert} title="Couldn't load this profile">{getApiError(error).message}</EmptyState>;
   }
   if (!profile) return <FullPageSpinner />;
-  return <Profile profile={profile} />;
+
+  const handleFollowChange = ({ isFollowing, followers }) =>
+    setProfile((p) => ({ ...p, isFollowing, counts: { ...p.counts, followers } }));
+  return <Profile profile={profile} onFollowChange={handleFollowChange} />;
 }
 
-function Profile({ profile }) {
-  const { username, fullName, bio, isMe, counts } = profile;
+function Profile({ profile, onFollowChange }) {
+  const { username, fullName, bio, isMe, isFollowing, counts } = profile;
   useDocumentTitle(`@${username}`);
 
   return (
@@ -50,19 +54,21 @@ function Profile({ profile }) {
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
               <h1 className="min-w-0 truncate text-xl">{username}</h1>
-              {isMe && (
+              {isMe ? (
                 <Link to="/accounts/edit" className="rounded-lg bg-neutral-100 px-4 py-1.5 text-sm font-semibold hover:bg-neutral-200">
                   Edit profile
                 </Link>
+              ) : (
+                <FollowButton username={username} isFollowing={isFollowing} onChange={onFollowChange} />
               )}
             </div>
-            <Stats counts={counts} className="mt-5 hidden gap-10 md:flex" />
+            <Stats username={username} counts={counts} className="mt-5 hidden gap-10 md:flex" />
             <Bio fullName={fullName} bio={bio} className="mt-5 hidden md:block" />
           </div>
         </div>
         <Bio fullName={fullName} bio={bio} className="mt-5 md:hidden" />
       </header>
-      <Stats counts={counts} className="flex justify-around border-t border-neutral-200 py-3 text-center text-sm md:hidden" />
+      <Stats username={username} counts={counts} className="flex justify-around border-t border-neutral-200 py-3 text-center text-sm md:hidden" />
       <div className="border-t border-neutral-200 pt-1 md:pt-4">
         <ProfilePosts username={username} isMe={isMe} />
       </div>
@@ -70,17 +76,18 @@ function Profile({ profile }) {
   );
 }
 
-function Stats({ counts, className }) {
+function Stats({ username, counts, className }) {
   const stats = [
-    [counts.posts, counts.posts === 1 ? 'post' : 'posts'],
-    [counts.followers, counts.followers === 1 ? 'follower' : 'followers'],
-    [counts.following, 'following'],
+    [counts.posts, counts.posts === 1 ? 'post' : 'posts', null],
+    [counts.followers, counts.followers === 1 ? 'follower' : 'followers', `/${username}/followers`],
+    [counts.following, 'following', `/${username}/following`],
   ];
   return (
     <ul className={className}>
-      {stats.map(([count, label]) => (
-        <li key={label}><span className="font-semibold">{count.toLocaleString()}</span> {label}</li>
-      ))}
+      {stats.map(([count, label, to]) => {
+        const text = <><span className="font-semibold">{count.toLocaleString()}</span> {label}</>;
+        return <li key={label}>{to ? <Link to={to} className="hover:opacity-60">{text}</Link> : text}</li>;
+      })}
     </ul>
   );
 }

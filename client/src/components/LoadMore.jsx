@@ -11,7 +11,7 @@ export default function LoadMore({ status, onLoadMore }) {
       {status === 'idle' && <Sentinel onVisible={onLoadMore} />}
       {status === 'error' && (
         <p role="alert" className="text-sm text-neutral-500">
-          Couldn&apos;t load posts.{' '}
+          Couldn&apos;t load this list.{' '}
           <button type="button" onClick={onLoadMore} className="font-semibold text-sky-600">Try again</button>
         </p>
       )}
@@ -24,7 +24,7 @@ function Sentinel({ onVisible }) {
   const latest = useRef(onVisible);
   useEffect(() => { latest.current = onVisible; }, [onVisible]);
   useEffect(() => {
-    // Start 400px early so the next posts are usually there before you reach them.
+    // Start 400px early so the next items are usually there before you reach them.
     const observer = new IntersectionObserver(([entry]) => entry.isIntersecting && latest.current(), { rootMargin: '400px' });
     observer.observe(ref.current);
     return () => observer.disconnect();

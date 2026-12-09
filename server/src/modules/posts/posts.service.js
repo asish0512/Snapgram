@@ -1,5 +1,6 @@
 import { prisma } from '../../lib/prisma.js';
 import { AppError } from '../../utils/AppError.js';
+import { afterCursor, toPage } from '../../utils/pagination.js';
 import * as media from '../media/media.service.js';
 import * as users from '../users/users.service.js';
 
@@ -13,36 +14,56 @@ const postSelect = {
   },
 };
 
-const PAGE_SIZE = 12;
+const GRID_PAGE_SIZE = 12;
+const FEED_PAGE_SIZE = 10;
+const newestFirst = [{ createdAt: 'desc' }, { id: 'desc' }];
 
 export function countByAuthor(authorId) {
   return prisma.post.count({ where: { authorId } });
 }
 
-// One page of a user's posts for the profile grid, newest first.
-// Pass the previous page's nextCursor to get the next one; it is null on the last page.
+// One page of a user's posts for the profile grid: just a cover photo for each.
 export async function listByAuthor(authorId, cursor) {
-  const rows = await prisma.post.findMany({
-    where: { authorId },
-    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-    take: PAGE_SIZE + 1, // one extra tells us whether there is another page
-    ...(cursor && { cursor: { id: cursor }, skip: 1 }),
+  const found = await prisma.post.findMany({
+    where: { authorId, ...afterCursor(cursor) },
+    orderBy: newestFirst,
+    take: GRID_PAGE_SIZE + 1,
     select: {
       id: true,
       caption: true,
+      createdAt: true,
       media: { select: { url: true }, orderBy: { position: 'asc' }, take: 1 },
       _count: { select: { media: true } },
     },
   });
-  const page = rows.slice(0, PAGE_SIZE);
+  const { rows, nextCursor } = toPage(found, GRID_PAGE_SIZE);
   return {
-    items: page.map(({ id, caption, media: [cover], _count }) => ({
+    items: rows.map(({ id, caption, media: [cover], _count }) => ({
       id,
       caption,
       coverUrl: cover.url,
       mediaCount: _count.media,
     })),
-    nextCursor: rows.length > PAGE_SIZE ? page.at(-1).id : null,
+    nextCursor,
+  };
+}
+
+// One page of full posts by any of these authors, for the feed.
+export async function listByAuthors(authorIds, cursor) {
+  const found = await prisma.post.findMany({
+    where: { authorId: { in: authorIds }, ...afterCursor(cursor) },
+    orderBy: newestFirst,
+    take: FEED_PAGE_SIZE + 1,
+    select: { ...postSelect, authorId: true },
+  });
+  const { rows, nextCursor } = toPage(found, FEED_PAGE_SIZE);
+  const authors = await users.findManyByIds([...new Set(rows.map((row) => row.authorId))]);
+  const authorsById = new Map(authors.map((author) => [author.id, author]));
+  return {
+    items: rows
+      .filter((row) => authorsById.has(row.authorId)) // the author may have just been deleted
+      .map(({ authorId, ...post }) => ({ ...post, author: authorsById.get(authorId) })),
+    nextCursor,
   };
 }
 

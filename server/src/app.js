@@ -7,6 +7,7 @@ import { env } from './config/env.js';
 import healthRoutes from './modules/health/health.routes.js';
 import authRoutes from './modules/auth/auth.routes.js';
 import usersRoutes from './modules/users/users.routes.js';
+import feedRoutes from './modules/feed/feed.routes.js';
 import postsRoutes from './modules/posts/posts.routes.js';
 import { UPLOADS_DIR } from './modules/media/media.service.js';
 import { notFound } from './middleware/notFound.js';
@@ -25,6 +26,7 @@ app.use('/api/health', healthRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/users', usersRoutes);
 app.use('/api/posts', postsRoutes);
+app.use('/api/feed', feedRoutes);
 
 // Filenames are unique and never reused, so browsers can cache them for good.
 app.use('/uploads', express.static(UPLOADS_DIR, { immutable: true, maxAge: '1y', index: false }));

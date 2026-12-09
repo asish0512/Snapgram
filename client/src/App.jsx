@@ -5,6 +5,7 @@ import AppLayout from './components/layout/AppLayout.jsx';
 import HomePage from './pages/HomePage.jsx';
 import SearchPage from './pages/SearchPage.jsx';
 import CreatePostPage from './pages/CreatePostPage.jsx';
+import FollowListPage from './pages/FollowListPage.jsx';
 import EditProfilePage from './pages/EditProfilePage.jsx';
 import ProfilePage from './pages/ProfilePage.jsx';
 import NotFoundPage from './pages/NotFoundPage.jsx';
@@ -28,6 +29,8 @@ export default function App() {
             {/* Profiles live at /<username>. Fixed paths above win over this one,
                 and those words are reserved so nobody can register them as usernames. */}
             <Route path="/:username" element={<ProfilePage />} />
+            <Route path="/:username/followers" element={<FollowListPage list="followers" />} />
+            <Route path="/:username/following" element={<FollowListPage list="following" />} />
             <Route path="*" element={<NotFoundPage />} />
           </Route>
         </Route>

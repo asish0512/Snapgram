@@ -12,6 +12,13 @@ export const publicUserSelect = {
   createdAt: true,
 };
 
+// The shorter version, for showing people in lists and next to their posts.
+export const listedUserSelect = { id: true, username: true, fullName: true, avatarUrl: true };
+
+export function findManyByIds(ids) {
+  return prisma.user.findMany({ where: { id: { in: ids } }, select: listedUserSelect });
+}
+
 export function findById(id) {
   return prisma.user.findUnique({ where: { id }, select: publicUserSelect });
 }
@@ -23,14 +30,6 @@ export async function getByUsername(username) {
   });
   if (!user) throw new AppError(404, 'User not found');
   return user;
-}
-
-export async function getFollowCounts(userId) {
-  const [followers, following] = await Promise.all([
-    prisma.follow.count({ where: { followingId: userId } }),
-    prisma.follow.count({ where: { followerId: userId } }),
-  ]);
-  return { followers, following };
 }
 
 export async function updateUser(id, data) {
