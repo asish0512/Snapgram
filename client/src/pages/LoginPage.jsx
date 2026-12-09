@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router';
+import { Link } from 'react-router';
 import { useAuth } from '../context/AuthContext.jsx';
 import { getApiError } from '../api/client.js';
 import { useDocumentTitle } from '../hooks/useDocumentTitle.js';
@@ -9,9 +9,7 @@ import SubmitButton from '../components/SubmitButton.jsx';
 
 export default function LoginPage() {
   const { login } = useAuth();
-  const navigate = useNavigate();
   useDocumentTitle('Log in');
-  const location = useLocation();
   const [form, setForm] = useState({ identifier: '', password: '' });
   const [error, setError] = useState(null);
   const [submitting, setSubmitting] = useState(false);
@@ -24,7 +22,6 @@ export default function LoginPage() {
     setSubmitting(true);
     try {
       await login(form.identifier, form.password);
-      navigate(location.state?.from?.pathname ?? '/', { replace: true });
     } catch (err) {
       setError(getApiError(err).message);
       setSubmitting(false);

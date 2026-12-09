@@ -11,10 +11,12 @@ export function ProtectedRoute() {
   return <Outlet />;
 }
 
-// Pages only for logged-out users (login, sign up).
+// Pages only for logged-out users (login, sign up). Once you log in, this sends you to the
+// page you were headed for, so the login and sign-up pages don't redirect themselves.
 export function GuestRoute() {
   const { user, loading } = useAuth();
+  const location = useLocation();
   if (loading) return <FullPageSpinner />;
-  if (user) return <Navigate to="/" replace />;
+  if (user) return <Navigate to={location.state?.from ?? '/'} replace />;
   return <Outlet />;
 }

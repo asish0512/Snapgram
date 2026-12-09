@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link } from 'react-router';
 import { useAuth } from '../context/AuthContext.jsx';
 import { getApiError } from '../api/client.js';
 import { useDocumentTitle } from '../hooks/useDocumentTitle.js';
@@ -9,7 +9,6 @@ import SubmitButton from '../components/SubmitButton.jsx';
 
 export default function RegisterPage() {
   const { register } = useAuth();
-  const navigate = useNavigate();
   useDocumentTitle('Sign up');
   const [form, setForm] = useState({ email: '', fullName: '', username: '', password: '' });
   const [fieldErrors, setFieldErrors] = useState({});
@@ -27,7 +26,6 @@ export default function RegisterPage() {
     setSubmitting(true);
     try {
       await register(form);
-      navigate('/', { replace: true });
     } catch (err) {
       const { message, fields } = getApiError(err);
       setFieldErrors(fields);

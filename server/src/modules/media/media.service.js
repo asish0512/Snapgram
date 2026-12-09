@@ -3,9 +3,10 @@ import { mkdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
+import { env } from '../../config/env.js';
 import { AppError } from '../../utils/AppError.js';
 
-export const UPLOADS_DIR = fileURLToPath(new URL('../../../uploads', import.meta.url));
+export const UPLOADS_DIR = path.resolve(fileURLToPath(new URL('../../..', import.meta.url)), env.UPLOADS_DIR);
 const POST_SIZE = { width: 1440, height: 1440, fit: 'inside', withoutEnlargement: true };
 const AVATAR_SIZE = { width: 320, height: 320, fit: 'cover' }; // cropped to a square
 const ALLOWED_FORMATS = new Set(['jpeg', 'png', 'webp']);

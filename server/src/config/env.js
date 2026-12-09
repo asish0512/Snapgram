@@ -7,6 +7,7 @@ const schema = z.object({
   CLIENT_URL: z.string().url(),
   DATABASE_URL: z.string().min(1),
   REDIS_URL: z.string().min(1),
+  UPLOADS_DIR: z.string().min(1).default('uploads'), // relative to server/
   JWT_SECRET: z.string().min(32, 'JWT_SECRET must be at least 32 characters'),
 });
 

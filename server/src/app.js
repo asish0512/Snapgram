@@ -22,7 +22,7 @@ app.use(helmet());
 app.use(cors({ origin: env.CLIENT_URL, credentials: true }));
 app.use(express.json({ limit: '1mb' }));
 app.use(cookieParser());
-app.use(morgan(env.NODE_ENV === 'development' ? 'dev' : 'combined'));
+if (env.NODE_ENV !== 'test') app.use(morgan(env.NODE_ENV === 'development' ? 'dev' : 'combined'));
 
 // Each module owns its routes; mount new modules here as we build them.
 app.use('/api/health', healthRoutes);
